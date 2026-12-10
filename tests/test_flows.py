@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -44,7 +45,9 @@ def test_cli_full_flow(
     )
     confirmed = runner.invoke(cli_app, ["confirm", "--memo", str(bundle)])
     assert confirmed.exit_code == 0, confirmed.output
-    memo_id = confirmed.output.split("memo_id=")[1].split(";")[0]
+    match = re.search(r"memo_id=([0-9a-f-]{36})", confirmed.output)
+    assert match, confirmed.output
+    memo_id = match.group(1)
     assert (
         runner.invoke(
             cli_app,

@@ -70,6 +70,10 @@ def test_web_flow_and_evidence_bundle(
     evidence_path = tmp_path / "synthetic-http-evidence.json"
     monkeypatch.setenv("DAXIN_DB", str(db))
     client = TestClient(web_app)
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "发行估值风险备忘录" in home.text
+    assert "/api/memo" in home.text
     case = sample()
     intake = client.post("/api/intake", json=case)
     assert intake.status_code == 200

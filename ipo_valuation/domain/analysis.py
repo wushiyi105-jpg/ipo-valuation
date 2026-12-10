@@ -1,4 +1,4 @@
-"""Deterministic IPO valuation facts, risk candidates and evidence for daxin."""
+"""Deterministic IPO valuation facts, risk candidates and evidence for ipo_valuation."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any
 
 ARTIFACT_KIND = "发行估值风险备忘录"
 MODEL_TASK = "依据发行材料与核算事实生成有来源的估值风险备忘录"
-SCHEMA_VERSION = "daxin.hard_facts.v1"
+SCHEMA_VERSION = "ipo_valuation.hard_facts.v1"
 FOCUS_KEYS = {"valuation", "break_risk", "quality", "lockup", "proceeds_use", "verification"}
 CRITICAL_COVERAGE_MIN = 0.0
 

@@ -1,4 +1,4 @@
-"""Shared synthetic OpenAI-compatible HTTP endpoint for daxin tests."""
+"""Shared synthetic OpenAI-compatible HTTP endpoint for ipo_valuation tests."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE_PATH = ROOT / "examples" / "daxin-case.json"
+SAMPLE_PATH = ROOT / "examples" / "ipo-valuation-case.json"
 
 
 def sample() -> dict[str, Any]:

@@ -1,4 +1,4 @@
-"""Contract tests for daxin hard facts and risk candidates."""
+"""Contract tests for ipo_valuation hard facts and risk candidates."""
 
 from __future__ import annotations
 
@@ -9,15 +9,20 @@ import pytest
 from conftest import sample
 from typer.testing import CliRunner
 
-from daxin.domain.analysis import CaseValidationError, build_draft, canonical_payload, sha256_value
-from daxin.iface.cli import app as cli_app
+from ipo_valuation.domain.analysis import (
+    CaseValidationError,
+    build_draft,
+    canonical_payload,
+    sha256_value,
+)
+from ipo_valuation.iface.cli import app as cli_app
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_sample_is_synthetic_and_complete() -> None:
     case = sample()
-    assert case["case_id"] == "daxin-synthetic-001"
+    assert case["case_id"] == "ipo-valuation-synthetic-001"
     assert case["synthetic"] is True
     assert len(case["sources"]) == 4
 
@@ -104,9 +109,10 @@ def test_input_sha_matches_case() -> None:
 
 def test_cli_intake_writes_facts(tmp_path: Path) -> None:
     out = tmp_path / "facts.json"
+    sample_path = ROOT / "examples" / "ipo-valuation-case.json"
     result = CliRunner().invoke(
         cli_app,
-        ["intake", "--input", str(ROOT / "examples" / "daxin-case.json"), "--out", str(out)],
+        ["intake", "--input", str(sample_path), "--out", str(out)],
     )
     assert result.exit_code == 0, result.output
     assert '"status": "facts_ready"' in out.read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓属于 `next40-20261210`，任务 ID `next40-04-daxin-20261210`。
+本仓属于 `next40-20261210`，任务 ID `next40-04-ipo-valuation-20261210`。
 
 ## 必读
 
@@ -10,11 +10,11 @@
 
 ## 工程入口
 
-- CLI：`daxin intake --input examples/daxin-case.json --out facts.json`
-- 模型：`daxin memo --input examples/daxin-case.json --out memo.json`（需 `LLM_BASE_URL` / `LLM_MODEL`）
-- 确认：`daxin confirm --memo memo.json`
-- 回读/导出：`daxin show --memo-id <ID>`、`daxin export --memo-id <ID> --format md --out memo.md`
-- Web：`uvicorn daxin.iface.web:app`
+- CLI：`ipo_valuation intake --input examples/ipo-valuation-case.json --out facts.json`
+- 模型：`ipo_valuation memo --input examples/ipo-valuation-case.json --out memo.json`（需 `LLM_BASE_URL` / `LLM_MODEL`）
+- 确认：`ipo_valuation confirm --memo memo.json`
+- 回读/导出：`ipo_valuation show --memo-id <ID>`、`ipo_valuation export --memo-id <ID> --format md --out memo.md`
+- Web：`uvicorn ipo_valuation.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`
 

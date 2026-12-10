@@ -3,8 +3,8 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "daxin"
-version = "0.2.0"
+name = "ipo_valuation"
+version = "0.3.0"
 description = "打新估值：一级市场(打新)视角，区别于二级盯盘"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-daxin = "daxin.iface.cli:app"
+ipo_valuation = "ipo_valuation.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["daxin"]
+packages = ["ipo_valuation"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["daxin"]
+known-first-party = ["ipo_valuation"]

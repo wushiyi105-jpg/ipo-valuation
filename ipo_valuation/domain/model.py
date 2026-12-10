@@ -1,4 +1,4 @@
-"""Runtime OpenAI-compatible model call and strict output guard for daxin."""
+"""Runtime OpenAI-compatible model call and strict output guard for ipo_valuation."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
 
-from daxin.domain.analysis import sha256_value
+from ipo_valuation.domain.analysis import sha256_value
 
 ALLOWED_STANCE = {"participate", "selective", "avoid", "insufficient_evidence"}
 ALLOWED_SEVERITY = {"low", "medium", "high"}

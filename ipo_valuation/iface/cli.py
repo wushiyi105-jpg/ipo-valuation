@@ -1,4 +1,4 @@
-"""Typer command line for daxin."""
+"""Typer command line for ipo_valuation."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from daxin import __version__
-from daxin.domain.analysis import CaseValidationError
-from daxin.domain.engine import (
+from ipo_valuation import __version__
+from ipo_valuation.domain.analysis import CaseValidationError
+from ipo_valuation.domain.engine import (
     ConfirmError,
     build_draft,
     confirm_bundle,
@@ -21,14 +21,14 @@ from daxin.domain.engine import (
     load_memo_bundle,
     make_memo_bundle,
 )
-from daxin.domain.model import (
+from ipo_valuation.domain.model import (
     ModelCallError,
     ModelConfigError,
     ModelOutputError,
     model_config,
     run_model,
 )
-from daxin.domain.store import MemoStore
+from ipo_valuation.domain.store import MemoStore
 
 app = typer.Typer(help="打新估值：一级市场(打新)视角，区别于二级盯盘")
 console = Console()
@@ -139,8 +139,8 @@ def export(
 @app.command()
 def doctor() -> None:
     """Report package, sample and runtime model configuration."""
-    sample = Path(__file__).resolve().parents[2] / "examples" / "daxin-case.json"
-    console.print(f"package=daxin version={__version__}")
+    sample = Path(__file__).resolve().parents[2] / "examples" / "ipo-valuation-case.json"
+    console.print(f"package=ipo_valuation version={__version__}")
     console.print(f"sample={'ok' if sample.exists() else 'missing'} path={sample}")
     try:
         config = model_config()

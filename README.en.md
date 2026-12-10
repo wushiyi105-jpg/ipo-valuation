@@ -21,17 +21,17 @@ python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
 
-daxin intake --input examples/daxin-case.json --out facts.json
+ipo_valuation intake --input examples/ipo-valuation-case.json --out facts.json
 # Configure an OpenAI-compatible runtime endpoint first:
-daxin memo --input examples/daxin-case.json --out memo.json
-daxin confirm --memo memo.json
-daxin show --memo-id <MEMO_ID>
-daxin export --memo-id <MEMO_ID> --format md --out memo.md
+ipo_valuation memo --input examples/ipo-valuation-case.json --out memo.json
+ipo_valuation confirm --memo memo.json
+ipo_valuation show --memo-id <MEMO_ID>
+ipo_valuation export --memo-id <MEMO_ID> --format md --out memo.md
 
-uvicorn daxin.iface.web:app --reload
+uvicorn ipo_valuation.iface.web:app --reload
 ```
 
-Environment variables: `LLM_BASE_URL`, `LLM_MODEL`, optional `LLM_API_KEY`, `LLM_TIMEOUT`, and `DAXIN_DB`. Never commit a real key.
+Environment variables: `LLM_BASE_URL`, `LLM_MODEL`, optional `LLM_API_KEY`, `LLM_TIMEOUT`, and `IPO_VALUATION_DB`. Never commit a real key.
 
 ## Entry points
 
@@ -44,7 +44,7 @@ Environment variables: `LLM_BASE_URL`, `LLM_MODEL`, optional `LLM_API_KEY`, `LLM
 
 ## Sample boundary
 
-`examples/daxin-case.json` is synthetic: issuer, offering terms, financials, industry P/E and lock-up data are contract-test fixtures. It is not a live database or a real issuance. Production use requires authorized prospectus, issuance notice and industry valuation sources with jurisdiction, date, version and refresh limits.
+`examples/ipo-valuation-case.json` is synthetic: issuer, offering terms, financials, industry P/E and lock-up data are contract-test fixtures. It is not a live database or a real issuance. Production use requires authorized prospectus, issuance notice and industry valuation sources with jurisdiction, date, version and refresh limits.
 
 This tool only organizes primary-market issuance materials and highlights risks. It is not investment advice, a valuation conclusion or a return promise. Break-risk and subscription posture require human review.
 

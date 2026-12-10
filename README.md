@@ -21,14 +21,14 @@ python -m venv .venv
 . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
-daxin intake --input examples/daxin-case.json --out facts.json
+ipo_valuation intake --input examples/ipo-valuation-case.json --out facts.json
 # 配置运行时 OpenAI 兼容端点后：
-daxin memo --input examples/daxin-case.json --out memo.json
-daxin confirm --memo memo.json
-daxin show --memo-id <MEMO_ID>
-daxin export --memo-id <MEMO_ID> --format md --out memo.md
+ipo_valuation memo --input examples/ipo-valuation-case.json --out memo.json
+ipo_valuation confirm --memo memo.json
+ipo_valuation show --memo-id <MEMO_ID>
+ipo_valuation export --memo-id <MEMO_ID> --format md --out memo.md
 
-uvicorn daxin.iface.web:app --reload
+uvicorn ipo_valuation.iface.web:app --reload
 ```
 
 运行变量见 `.env.example`：
@@ -37,7 +37,7 @@ uvicorn daxin.iface.web:app --reload
 - `LLM_MODEL`：模型名。
 - `LLM_API_KEY`：可为空的测试/私有端点 Key；不得提交真实 Key。
 - `LLM_TIMEOUT`：秒，默认 60。
-- `DAXIN_DB`：SQLite 路径，默认当前目录 `daxin.db`。
+- `IPO_VALUATION_DB`：SQLite 路径，默认当前目录 `ipo_valuation.db`。
 
 ## 入口
 
@@ -50,14 +50,14 @@ uvicorn daxin.iface.web:app --reload
 
 ## 样例与边界
 
-`examples/daxin-case.json` 是合成数据：发行人、发行条款、财务、行业 PE 和锁定安排均为契约测试用途，不代表实时数据库或真实发行项目。正式使用须替换为已授权的招股说明书、发行公告和行业估值来源，并标注地区、日期、版本和更新限制。
+`examples/ipo-valuation-case.json` 是合成数据：发行人、发行条款、财务、行业 PE 和锁定安排均为契约测试用途，不代表实时数据库或真实发行项目。正式使用须替换为已授权的招股说明书、发行公告和行业估值来源，并标注地区、日期、版本和更新限制。
 
 本工具只做一级市场发行材料整理与风险提示，不构成投资建议、估值结论或收益承诺；破发风险和申购立场须由人工复核。
 
 ## 目录
 
 ```text
-daxin/
+ipo_valuation/
   domain/       硬事实、模型调用与门禁、SQLite、Markdown
   iface/        Typer CLI / FastAPI Web
   templates/    单页工作台

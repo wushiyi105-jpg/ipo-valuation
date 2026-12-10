@@ -1,4 +1,4 @@
-"""Business orchestration for daxin: facts, model memo, confirmation and exports."""
+"""Business orchestration for ipo_valuation: facts, model memo, confirmation and exports."""
 
 from __future__ import annotations
 
@@ -10,21 +10,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from daxin.domain.analysis import (
+from ipo_valuation.domain.analysis import (
     ARTIFACT_KIND,
     MODEL_TASK,
     canonical_payload,
     sha256_value,
 )
-from daxin.domain.analysis import (
+from ipo_valuation.domain.analysis import (
     build_draft as build_facts_draft,
 )
-from daxin.domain.analysis import (
+from ipo_valuation.domain.analysis import (
     load_case as load_case_file,
 )
-from daxin.domain.model import ModelOutputError, validate_model_output
-from daxin.domain.render import render_markdown
-from daxin.domain.store import MemoStore
+from ipo_valuation.domain.model import ModelOutputError, validate_model_output
+from ipo_valuation.domain.render import render_markdown
+from ipo_valuation.domain.store import MemoStore
 
 
 class ConfirmError(ValueError):

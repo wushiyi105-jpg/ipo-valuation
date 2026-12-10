@@ -1,4 +1,4 @@
-"""Model guard and confirmation tests for daxin."""
+"""Model guard and confirmation tests for ipo_valuation."""
 
 from __future__ import annotations
 
@@ -7,16 +7,16 @@ from pathlib import Path
 import pytest
 from conftest import fresh_output, sample
 
-from daxin.domain.analysis import sha256_value
-from daxin.domain.engine import build_draft, confirm_bundle, make_memo_bundle
-from daxin.domain.model import (
+from ipo_valuation.domain.analysis import sha256_value
+from ipo_valuation.domain.engine import build_draft, confirm_bundle, make_memo_bundle
+from ipo_valuation.domain.model import (
     ModelCallError,
     ModelConfigError,
     ModelOutputError,
     run_model,
     validate_model_output,
 )
-from daxin.domain.store import MemoStore
+from ipo_valuation.domain.store import MemoStore
 
 
 def draft_for_sample() -> dict:

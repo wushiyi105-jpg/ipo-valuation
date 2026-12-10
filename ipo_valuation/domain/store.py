@@ -1,4 +1,4 @@
-"""SQLite persistence for confirmed daxin memos."""
+"""SQLite persistence for confirmed ipo_valuation memos."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-DEFAULT_DB = "daxin.db"
+DEFAULT_DB = "ipo_valuation.db"
 
 
 def db_path() -> Path:
-    return Path(os.getenv("DAXIN_DB", DEFAULT_DB)).expanduser()
+    return Path(os.getenv("IPO_VALUATION_DB", DEFAULT_DB)).expanduser()
 
 
 class MemoStore:

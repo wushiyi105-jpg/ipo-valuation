@@ -1,4 +1,4 @@
-"""Markdown rendering for confirmed daxin memos."""
+"""Markdown rendering for confirmed ipo_valuation memos."""
 
 from __future__ import annotations
 

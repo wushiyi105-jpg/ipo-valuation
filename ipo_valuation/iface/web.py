@@ -1,4 +1,4 @@
-"""FastAPI entry point for daxin."""
+"""FastAPI entry point for ipo_valuation."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from daxin import __version__
-from daxin.domain.analysis import CaseValidationError
-from daxin.domain.engine import (
+from ipo_valuation import __version__
+from ipo_valuation.domain.analysis import CaseValidationError
+from ipo_valuation.domain.engine import (
     ConfirmError,
     build_draft,
     confirm_bundle,
@@ -21,14 +21,14 @@ from daxin.domain.engine import (
     export_markdown,
     make_memo_bundle,
 )
-from daxin.domain.model import (
+from ipo_valuation.domain.model import (
     ModelCallError,
     ModelConfigError,
     ModelOutputError,
     model_config,
     run_model,
 )
-from daxin.domain.store import MemoStore
+from ipo_valuation.domain.store import MemoStore
 
 app = FastAPI(title="打新估值", version=__version__)
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))
@@ -51,7 +51,7 @@ def index(request: Request) -> HTMLResponse:
 
 @app.get("/api/sample")
 def sample_case() -> dict[str, Any]:
-    path = Path(__file__).resolve().parents[2] / "examples" / "daxin-case.json"
+    path = Path(__file__).resolve().parents[2] / "examples" / "ipo-valuation-case.json"
     if not path.exists():
         raise HTTPException(status_code=404, detail="sample not found")
     return json.loads(path.read_text(encoding="utf-8"))
@@ -113,7 +113,7 @@ def download_json(memo_id: str) -> Response:
     record = MemoStore().get(memo_id)
     if not record:
         raise HTTPException(status_code=404, detail="memo not found")
-    filename = f"daxin-{memo_id[:8]}-memo.json"
+    filename = f"ipo-valuation-{memo_id[:8]}-memo.json"
     return Response(
         content=export_json(record).encode("utf-8"),
         media_type="application/json; charset=utf-8",
@@ -126,7 +126,7 @@ def download_md(memo_id: str) -> Response:
     record = MemoStore().get(memo_id)
     if not record:
         raise HTTPException(status_code=404, detail="memo not found")
-    filename = f"daxin-{memo_id[:8]}-memo.md"
+    filename = f"ipo-valuation-{memo_id[:8]}-memo.md"
     disposition = (
         f"attachment; filename=\"{filename}\"; filename*=UTF-8''{quote('发行估值风险备忘录.md')}"
     )

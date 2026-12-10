@@ -1,4 +1,4 @@
-"""End-to-end CLI and Web flows for daxin using a synthetic HTTP model."""
+"""End-to-end CLI and Web flows for ipo_valuation using a synthetic HTTP model."""
 
 from __future__ import annotations
 
@@ -13,18 +13,18 @@ from conftest import fresh_output, sample
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from daxin.iface.cli import app as cli_app
-from daxin.iface.web import app as web_app
+from ipo_valuation.iface.cli import app as cli_app
+from ipo_valuation.iface.web import app as web_app
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE_PATH = ROOT / "examples" / "daxin-case.json"
+SAMPLE_PATH = ROOT / "examples" / "ipo-valuation-case.json"
 
 
 def test_cli_full_flow(
     model_server: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db = tmp_path / "memos.db"
-    monkeypatch.setenv("DAXIN_DB", str(db))
+    monkeypatch.setenv("IPO_VALUATION_DB", str(db))
     runner = CliRunner()
     facts = tmp_path / "facts.json"
     bundle = tmp_path / "memo.json"
@@ -68,7 +68,7 @@ def test_web_flow_and_evidence_bundle(
 ) -> None:
     db = tmp_path / "memos.db"
     evidence_path = tmp_path / "synthetic-http-evidence.json"
-    monkeypatch.setenv("DAXIN_DB", str(db))
+    monkeypatch.setenv("IPO_VALUATION_DB", str(db))
     client = TestClient(web_app)
     home = client.get("/")
     assert home.status_code == 200
@@ -93,7 +93,7 @@ def test_web_flow_and_evidence_bundle(
     assert md_response.status_code == 200
     assert "filename*=UTF-8''" in md_response.headers["content-disposition"]
     evidence = {
-        "task_id": "next40-04-daxin-20261210",
+        "task_id": "next40-04-ipo-valuation-20261210",
         "artifact_kind": record["artifact_kind"],
         "case_id": record["case_id"],
         "request": model_server.requests[0],  # type: ignore[attr-defined]
@@ -119,7 +119,7 @@ def test_web_flow_and_evidence_bundle(
     evidence_path.write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    target = os.getenv("DAXIN_SYNTHETIC_EVIDENCE", "").strip()
+    target = os.getenv("IPO_VALUATION_SYNTHETIC_EVIDENCE", "").strip()
     if target:
         Path(target).write_text(
             json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -127,7 +127,7 @@ def test_web_flow_and_evidence_bundle(
 
 
 def test_web_model_absent_returns_503(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DAXIN_DB", str(tmp_path / "memos.db"))
+    monkeypatch.setenv("IPO_VALUATION_DB", str(tmp_path / "memos.db"))
     monkeypatch.delenv("LLM_BASE_URL", raising=False)
     monkeypatch.delenv("LLM_MODEL", raising=False)
     response = TestClient(web_app).post("/api/memo", json=sample())
@@ -138,7 +138,7 @@ def test_web_model_absent_returns_503(tmp_path: Path, monkeypatch: pytest.Monkey
 def test_web_invalid_model_output_returns_422(
     model_server: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("DAXIN_DB", str(tmp_path / "memos.db"))
+    monkeypatch.setenv("IPO_VALUATION_DB", str(tmp_path / "memos.db"))
     bad = fresh_output()
     bad["items"][0]["priority"] = 99
     model_server.output = bad  # type: ignore[attr-defined]
@@ -150,7 +150,7 @@ def test_web_invalid_model_output_returns_422(
 def test_web_confirm_tampered_bundle_returns_422(
     model_server: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("DAXIN_DB", str(tmp_path / "memos.db"))
+    monkeypatch.setenv("IPO_VALUATION_DB", str(tmp_path / "memos.db"))
     client = TestClient(web_app)
     bundle = client.post("/api/memo", json=sample()).json()
     bundle["memo"]["summary"] = "篡改摘要"

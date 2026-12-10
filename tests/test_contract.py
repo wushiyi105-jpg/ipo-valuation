@@ -1,68 +1,112 @@
-"""Stage-A contract tests for daxin."""
+"""Contract tests for daxin hard facts and risk candidates."""
+
 from __future__ import annotations
 
-import json
+import copy
 from pathlib import Path
-from typing import Any
 
-from fastapi.testclient import TestClient
+import pytest
+from conftest import sample
 from typer.testing import CliRunner
 
-from daxin.domain.engine import CaseValidationError, build_draft, canonical_digest
-from daxin.iface.cli import app
-from daxin.iface.web import app as web_app
+from daxin.domain.analysis import CaseValidationError, build_draft, canonical_payload, sha256_value
+from daxin.iface.cli import app as cli_app
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE_PATH = ROOT / "examples" / "daxin-case.json"
-runner = CliRunner()
-client = TestClient(web_app)
-
-
-def sample() -> dict[str, Any]:
-    return json.loads(SAMPLE_PATH.read_text(encoding="utf-8"))
 
 
 def test_sample_is_synthetic_and_complete() -> None:
     case = sample()
     assert case["case_id"] == "daxin-synthetic-001"
-    assert case["facts"]["synthetic"] is True
-    assert case["sources"]
+    assert case["synthetic"] is True
+    assert len(case["sources"]) == 4
 
 
-def test_draft_is_model_pending_and_keeps_source_refs() -> None:
+def test_hard_facts_are_recomputed() -> None:
     draft = build_draft(sample())
-    assert draft["status"] == "model_pending"
-    assert draft["artifact_kind"] == "发行估值风险备忘录"
-    assert draft["source_refs"]
-    assert len(draft["input_sha256"]) == 64
+    assert draft["status"] == "facts_ready"
+    assert draft["risk_count"] == 8
+    assert draft["critical_risk_ids"] == [
+        "VAL_PE_PREMIUM",
+        "VAL_PRICE_BAND",
+        "QUALITY_PROFIT_CASH",
+    ]
+    assert draft["hard_facts"]["metrics"]["offer_pe"]["display"] == "40.00 倍"
+    assert draft["hard_facts"]["metrics"]["pe_premium"]["display"] == "42.86%"
+    assert draft["hard_facts"]["metrics"]["reference_band"]["display"] == "13.20–21.00 元/股"
+    assert draft["hard_facts"]["derived"]["valuation_zone"] == "above_reference_band"
 
 
-def test_missing_sources_is_rejected() -> None:
+def test_every_risk_evidence_belongs_to_candidate_and_source() -> None:
+    draft = build_draft(sample())
+    evidence = {item["ref"]: item for item in draft["evidence"]}
+    source_ids = {item["id"] for item in draft["hard_facts"]["sources"]}
+    assert len(evidence) == draft["evidence_count"]
+    for risk in draft["risks"]:
+        assert set(risk["source_ids"]).issubset(source_ids)
+        assert set(risk["evidence_refs"]).issubset(set(evidence))
+        for ref in risk["evidence_refs"]:
+            assert evidence[ref]["source_id"] in risk["source_ids"]
+
+
+def test_duplicate_source_id_rejected() -> None:
     case = sample()
-    case["sources"] = []
-    try:
+    case["sources"].append(copy.deepcopy(case["sources"][0]))
+    with pytest.raises(CaseValidationError, match="duplicate source id"):
         build_draft(case)
-    except CaseValidationError as exc:
-        assert "sources" in str(exc)
-    else:
-        raise AssertionError("empty sources must be rejected")
+
+
+def test_post_issue_share_mismatch_rejected() -> None:
+    case = sample()
+    case["offering"]["post_issue_shares"] += 1
+    with pytest.raises(CaseValidationError, match="post_issue_shares"):
+        build_draft(case)
+
+
+def test_use_of_proceeds_share_sum_rejected() -> None:
+    case = sample()
+    case["offering"]["use_of_proceeds"][0]["share"] = 0.50
+    with pytest.raises(CaseValidationError, match="sum to 1"):
+        build_draft(case)
+
+
+def test_industry_pe_order_rejected() -> None:
+    case = sample()
+    case["valuation"]["industry_pe_low"] = 36.0
+    with pytest.raises(CaseValidationError, match="low <= mid <= high"):
+        build_draft(case)
+
+
+def test_unknown_user_focus_rejected() -> None:
+    case = sample()
+    case["user_focus"] = ["valuation", "magic"]
+    with pytest.raises(CaseValidationError, match="unknown user_focus"):
+        build_draft(case)
+
+
+def test_currency_must_be_cny() -> None:
+    case = sample()
+    case["offering"]["currency"] = "USD"
+    with pytest.raises(CaseValidationError, match="currency"):
+        build_draft(case)
 
 
 def test_digest_is_stable() -> None:
     case = sample()
-    assert canonical_digest(case) == canonical_digest(sample())
+    assert sha256_value(case) == sha256_value(sample())
+    assert canonical_payload(case) == canonical_payload(sample())
 
 
-def test_cli_writes_draft(tmp_path: Path) -> None:
-    out = tmp_path / "draft.json"
-    result = runner.invoke(app, ["intake", "--input", str(SAMPLE_PATH), "--out", str(out)])
+def test_input_sha_matches_case() -> None:
+    draft = build_draft(sample())
+    assert draft["input_sha256"] == sha256_value(sample())
+
+
+def test_cli_intake_writes_facts(tmp_path: Path) -> None:
+    out = tmp_path / "facts.json"
+    result = CliRunner().invoke(
+        cli_app,
+        ["intake", "--input", str(ROOT / "examples" / "daxin-case.json"), "--out", str(out)],
+    )
     assert result.exit_code == 0, result.output
-    assert json.loads(out.read_text(encoding="utf-8"))["status"] == "model_pending"
-
-
-def test_web_intake_rejects_empty_sources() -> None:
-    case = sample()
-    case["sources"] = []
-    response = client.post("/intake", json=case)
-    assert response.status_code == 422
-    assert "sources" in response.json()["detail"]
+    assert '"status": "facts_ready"' in out.read_text(encoding="utf-8")

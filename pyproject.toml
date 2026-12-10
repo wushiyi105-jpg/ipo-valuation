@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "daxin"
-version = "0.1.0"
+version = "0.2.0"
 description = "打新估值：一级市场(打新)视角，区别于二级盯盘"
 readme = "README.md"
 requires-python = ">=3.10"

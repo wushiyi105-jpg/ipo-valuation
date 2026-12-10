@@ -1,40 +1,91 @@
 {
   "case_id": "daxin-synthetic-001",
-  "title": "打新估值",
-  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
-  "facts": {
-    "synthetic": true,
-    "scenario": "合成样例：打新估值；仅用于建仓与契约测试，不代表真实业务记录",
-    "reporting_period": "2026Q3",
+  "title": "合成精密制造打新估值",
+  "context": "合成输入，仅用于契约测试和合成模型证据；正式任务须替换为已授权的招股说明书、发行公告和行业估值数据。",
+  "jurisdiction": "CN",
+  "data_as_of": "2026-09-30",
+  "synthetic": true,
+  "issuer": {
+    "name": "合成精密制造股份有限公司",
+    "board": "科创板",
+    "industry": "高端装备制造"
+  },
+  "offering": {
     "currency": "CNY",
-    "statement_lines": [
+    "offer_price": 24.0,
+    "new_shares": 40000000,
+    "pre_issue_shares": 120000000,
+    "post_issue_shares": 160000000,
+    "lockup_shares": 88000000,
+    "net_proceeds": 900000000,
+    "use_of_proceeds": [
       {
-        "item": "营业收入",
-        "value": 1200000,
-        "unit": "CNY"
+        "category": "募投项目",
+        "amount": 528000000,
+        "share": 0.55
       },
       {
-        "item": "经营现金流",
-        "value": 180000,
-        "unit": "CNY"
-      }
-    ],
-    "ratio_table": [
+        "category": "补充流动资金",
+        "amount": 240000000,
+        "share": 0.25
+      },
       {
-        "name": "毛利率",
-        "value": 0.31,
-        "unit": "ratio"
+        "category": "偿还银行贷款",
+        "amount": 192000000,
+        "share": 0.2
       }
     ]
   },
+  "financials": {
+    "revenue_ttm": 800000000,
+    "net_profit_ttm": 96000000,
+    "operating_cash_flow_ttm": 52800000,
+    "pre_issue_net_assets": 2100000000,
+    "revenue_growth": 0.18,
+    "net_profit_growth": 0.08
+  },
+  "valuation": {
+    "industry_pe_low": 22.0,
+    "industry_pe_mid": 28.0,
+    "industry_pe_high": 35.0,
+    "peer_median_pe": 28.0,
+    "peer_count": 6,
+    "as_of": "2026-09-30"
+  },
   "sources": [
     {
-      "name": "打新估值合成样例",
-      "version": "2026-12-10",
-      "note": "synthetic fixture"
+      "id": "S1",
+      "name": "合成精密制造招股说明书摘要",
+      "version": "2026-09-30",
+      "kind": "prospectus",
+      "note": "synthetic fixture; abridged and not legal advice"
+    },
+    {
+      "id": "S2",
+      "name": "合成精密制造首次公开发行公告",
+      "version": "2026-10-12",
+      "kind": "issuance_notice",
+      "note": "synthetic fixture; offering terms are illustrative"
+    },
+    {
+      "id": "S3",
+      "name": "高端装备制造行业估值统计",
+      "version": "2026-10-10",
+      "kind": "industry_valuation",
+      "note": "synthetic fixture; peer sample is illustrative"
+    },
+    {
+      "id": "S4",
+      "name": "可比公司交易与锁定安排核对表",
+      "version": "2026-10-10",
+      "kind": "market_comparison",
+      "note": "synthetic fixture; lockup categories require manual review"
     }
   ],
-  "user_preferences": [
-    "待阶段 B 由用户输入补充"
+  "user_focus": [
+    "valuation",
+    "break_risk",
+    "quality",
+    "lockup"
   ]
 }

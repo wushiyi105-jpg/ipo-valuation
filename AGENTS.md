@@ -10,7 +10,10 @@
 
 ## 工程入口
 
-- CLI：`python -m daxin intake --input examples/daxin-case.json`
+- CLI：`daxin intake --input examples/daxin-case.json --out facts.json`
+- 模型：`daxin memo --input examples/daxin-case.json --out memo.json`（需 `LLM_BASE_URL` / `LLM_MODEL`）
+- 确认：`daxin confirm --memo memo.json`
+- 回读/导出：`daxin show --memo-id <ID>`、`daxin export --memo-id <ID> --format md --out memo.md`
 - Web：`uvicorn daxin.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`

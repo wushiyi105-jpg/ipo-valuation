@@ -1,22 +1,18 @@
 # 打新估值
 
-一级市场(打新)视角，区别于二级盯盘。本仓从「金融/投资」场景的独立任务出发，不做通用聊天壳。
+一级市场（打新）视角的发行估值风险备忘录工具，区别于二级盯盘。本仓是 `next40-20261210` 批次的独立项目，不依赖宿主插件完成核心任务。
 
 ## 当前阶段
 
-阶段 A：原创骨架已建立。运行时模型核心路径尚未实现，正式结果不得由规则假装完成。当前 CLI/Web 只提供输入校验、硬事实摘要与 `model_pending` 草稿壳，后续阶段 B 才补齐真实模型调用、确认保存和导出。
+阶段 B：硬事实复算、运行时模型核心路径、确认保存和导出已实现。阶段 C 的多页产品、四能力、账户/权限、容器交付和 85 分自检尚未开始，不能把本仓写成最终完成。
 
 ## 核心模型任务
 
 > 依据发行材料与核算事实生成有来源的估值风险备忘录
 
-正式产物：发行估值风险备忘录
+正式产物：`发行估值风险备忘录`（JSON + Markdown）。
 
-模型负责语义判断、证据选择、归因、分办或生成内容；金额、比率、阈值、资格等硬条件由程序先算，模型不得改写。无模型、超时、非法输出或未知引用时保留输入和失败状态，不伪造成功。
-
-## 硬事实与来源
-
-发行PE/行业PE/募资用途 对标核算。样例为合成数据，只用于契约测试，不代表实时数据库；正式使用须标注地区、生效日期、版本和来源。
+规则先算发行价、摊薄 EPS、发行 PE、行业 PE 区间、参考估值区间、发行后市值、募资净额/净资产、用途占比、锁定比例、收入/利润增速和现金转化。模型只能在候选风险和证据范围内选择事项、判断严重度、排序、指出需核实内容并给出下一步动作；不能改写金额、比率、阈值或引用。
 
 ## 快速开始
 
@@ -24,36 +20,58 @@
 python -m venv .venv
 . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-python -m daxin intake --input examples/daxin-case.json --out draft.json
+
+daxin intake --input examples/daxin-case.json --out facts.json
+# 配置运行时 OpenAI 兼容端点后：
+daxin memo --input examples/daxin-case.json --out memo.json
+daxin confirm --memo memo.json
+daxin show --memo-id <MEMO_ID>
+daxin export --memo-id <MEMO_ID> --format md --out memo.md
+
 uvicorn daxin.iface.web:app --reload
 ```
 
-- CLI 独立读取 JSON 输入，写出 `model_pending` 草稿，并对缺失字段返回退出码 2。
-- Web 提供 `GET /`、`POST /intake` 与 `GET /healthz`，返回同一领域草稿结构。
-- `python -m daxin doctor` 检查包版本和样例可读性。
+运行变量见 `.env.example`：
 
-## 输入样例
+- `LLM_BASE_URL`：OpenAI 兼容 base URL；调用 `chat/completions`。
+- `LLM_MODEL`：模型名。
+- `LLM_API_KEY`：可为空的测试/私有端点 Key；不得提交真实 Key。
+- `LLM_TIMEOUT`：秒，默认 60。
+- `DAXIN_DB`：SQLite 路径，默认当前目录 `daxin.db`。
 
-`examples/daxin-case.json` 为合成契约样例，结构包含 `case_id`、`title`、`context`、`facts`、`sources`。请勿把它当作真实业务记录。
+## 入口
+
+- CLI `intake`：校验输入并输出硬事实、8 个风险候选、关键风险列表和证据。
+- CLI `memo`：调用模型，输出未确认的 `memo_ready` bundle；无配置退出 3，调用/输出失败退出 5。
+- CLI `confirm`：复算硬事实、校验模型输出 SHA 后幂等保存；篡改退出 4。
+- CLI `show` / `export`：回读正式对象，导出 JSON/Markdown。
+- Web：`GET /` 工作台、`POST /api/intake`、`POST /api/memo`、`POST /api/confirm`、`GET /api/memos/{id}`、`/download/{id}.json|md`、`/healthz`。
+- Web 错误语义：无模型 503，传输失败 502，非法输出/确认失败 422。
+
+## 样例与边界
+
+`examples/daxin-case.json` 是合成数据：发行人、发行条款、财务、行业 PE 和锁定安排均为契约测试用途，不代表实时数据库或真实发行项目。正式使用须替换为已授权的招股说明书、发行公告和行业估值来源，并标注地区、日期、版本和更新限制。
+
+本工具只做一级市场发行材料整理与风险提示，不构成投资建议、估值结论或收益承诺；破发风险和申购立场须由人工复核。
 
 ## 目录
 
 ```text
 daxin/
-  domain/       输入校验与草稿壳
+  domain/       硬事实、模型调用与门禁、SQLite、Markdown
   iface/        Typer CLI / FastAPI Web
-  templates/    Web 首页
+  templates/    单页工作台
 examples/       合成输入
+tests/          契约、模型门禁、CLI/Web 与合成 HTTP 证据
 docs/           商用标准、AI 能力边界、构建状态
-tests/          契约测试
 ```
 
 ## 开发边界
 
-- Python 3.10+；依赖用途与运行/开发区分见 `pyproject.toml`。
-- 不在仓库内提交真实 Key；`.env.example` 仅列变量名。
-- 阶段 B 起用合成 OpenAI 兼容 HTTP 端点跑通真实模型路径，真实模型效果另行记录。
-- 商用标准全文见 `docs/PRODUCT_STANDARD.md`，能力边界见 `docs/AI_CAPABILITIES.md`。
+- Python 3.10+，正式依赖见 `pyproject.toml` 与 `uv.lock`。
+- 不在仓库提交真实 Key；合成 OpenAI 兼容端点和真实模型效果分开记录。
+- 不把“规则草稿”或“help/health 空壳”当作核心模型完成。
+- 商用标准见 `docs/PRODUCT_STANDARD.md`，能力边界见 `docs/AI_CAPABILITIES.md`。
 
 ## 作者
 

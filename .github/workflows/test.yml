@@ -26,6 +26,8 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Test
+        env:
+          DAXIN_SYNTHETIC_EVIDENCE: synthetic-http-evidence.json
         run: pytest -q --junitxml=junit.xml
       - name: Upload JUnit
         if: always()
@@ -34,3 +36,26 @@ jobs:
           name: junit-${{ matrix.python-version }}
           path: junit.xml
           if-no-files-found: warn
+      - name: Upload synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-evidence-${{ matrix.python-version }}
+          path: synthetic-http-evidence.json
+          if-no-files-found: warn
+      - name: Build wheel and run outside source
+        run: |
+          python -m pip wheel . --no-deps -w dist
+          python -m venv /tmp/daxin-wheel
+          /tmp/daxin-wheel/bin/pip install --upgrade pip
+          /tmp/daxin-wheel/bin/pip install dist/*.whl
+          DAXIN_DB=/tmp/daxin-wheel.db /tmp/daxin-wheel/bin/daxin intake --input examples/daxin-case.json --out /tmp/daxin-wheel-facts.json
+          /tmp/daxin-wheel/bin/python -c "import json; d=json.load(open('/tmp/daxin-wheel-facts.json')); assert d['status']=='facts_ready'; assert d['risk_count']==8; print('wheel-cli-ok', d['case_id'])"
+          DAXIN_DB=/tmp/daxin-wheel.db /tmp/daxin-wheel/bin/python -m uvicorn daxin.iface.web:app --host 127.0.0.1 --port 8765 > /tmp/daxin-uvicorn.log 2>&1 &
+          SERVER_PID=$!
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/healthz > /tmp/daxin-health.json; then break; fi
+            sleep 1
+          done
+          /tmp/daxin-wheel/bin/python -c "import json; d=json.load(open('/tmp/daxin-health.json')); assert d['status']=='ok'; print('wheel-web-ok', d['version'])"
+          kill $SERVER_PID

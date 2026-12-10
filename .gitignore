@@ -4,4 +4,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 data/*.db
+*.db
+dist/
+junit.xml
+synthetic-http-evidence.json
 draft.json

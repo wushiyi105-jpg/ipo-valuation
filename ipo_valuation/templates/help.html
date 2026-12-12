@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="head">
+  <div>
+    <p class="eyebrow">帮助</p>
+    <h1>怎么用这份备忘录</h1>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>四步</h2>
+  <ol class="steps">
+    <li><strong>载入案件</strong>：用样例或粘贴已授权发行材料整理出的 JSON。</li>
+    <li><strong>看硬事实</strong>：发行价、摊薄 EPS、发行 PE、行业 PE 区间、参考区间、募资用途、锁定占比由规则层计算。</li>
+    <li><strong>运行模型</strong>：模型逐轮只做两件事——查一个只读工具，或给出最终备忘录；最多 5 步，final 前必须查过。</li>
+    <li><strong>确认保存</strong>：核对来源、口径、人工复核事项后确认，生成正式备忘录并导出 JSON / Markdown。</li>
+  </ol>
+</section>
+
+<section class="panel">
+  <h2>门禁</h2>
+  <ul>
+    <li>只能从已触发风险中选 3–5 项，关键风险不可漏，用户关注点必须覆盖。</li>
+    <li>文本中的数字必须逐字出现在硬事实或风险规则的显示值里，否则拒绝。</li>
+    <li>来源与证据必须是该风险的子集，证据来源必须在来源列表里。</li>
+    <li>确认时重算硬事实与模型输出 SHA；任何改动都会拒绝保存。</li>
+  </ul>
+</section>
+
+<section class="panel">
+  <h2>边界</h2>
+  <p>本工具只做研究整理与人工复核辅助，不构成投资建议、估值结论或收益承诺。合成数据与合成模型输出都不能当作真实发行材料。</p>
+</section>
+{% endblock %}

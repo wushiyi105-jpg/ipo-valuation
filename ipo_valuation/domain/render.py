@@ -145,4 +145,25 @@ def render_markdown(record: dict[str, Any]) -> str:
             "> 本备忘录只记录豆包自检与运行时模型结果，不代表 Codex 审核通过。",
         ]
     )
+    if record.get("plan"):
+        summary = record["plan"]["summary"]
+        lines.extend(
+            [
+                "",
+                "## 7. 规划轨迹（先查后定）",
+                "",
+                f"- 工具版本：{summary['tool_version']}；步数 {summary['step_count']}；"
+                f"成功工具调用 {summary['tool_calls']}",
+                "",
+            ]
+        )
+        for item in record["plan"]["trace"]:
+            if item.get("action") == "tool":
+                lines.append(
+                    f"- 第 {item['step']} 步：`{item['tool']}` "
+                    f"{'成功' if item.get('ok') else '失败'}；{item.get('reason', '')}"
+                )
+            else:
+                lines.append(f"- 第 {item['step']} 步：final")
+        lines.extend(["", "### 解释", "", record.get("explanation", "")])
     return "\n".join(lines) + "\n"

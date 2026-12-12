@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-阶段 B：硬事实复算、运行时模型核心路径、确认保存和导出已实现。阶段 C 的多页产品、四能力、账户/权限、容器交付和 85 分自检尚未开始，不能把本仓写成最终完成。
+阶段 C 已完成：运行时模型先查 7 个只读工具再写备忘录，四能力（判断/解释/生成/规划）落位，7 页产品界面、BYOK、确认门禁与 85 分自检均已具备。40 项齐备前不单独送审，本仓不能写成 Codex 已通过。
 
 ## 核心模型任务
 
@@ -23,7 +23,7 @@ pip install -e ".[dev]"
 
 ipo_valuation intake --input examples/ipo-valuation-case.json --out facts.json
 # 配置运行时 OpenAI 兼容端点后：
-ipo_valuation memo --input examples/ipo-valuation-case.json --out memo.json
+ipo_valuation agent --input examples/ipo-valuation-case.json --out memo.json
 ipo_valuation confirm --memo memo.json
 ipo_valuation show --memo-id <MEMO_ID>
 ipo_valuation export --memo-id <MEMO_ID> --format md --out memo.md
@@ -42,11 +42,13 @@ uvicorn ipo_valuation.iface.web:app --reload
 ## 入口
 
 - CLI `intake`：校验输入并输出硬事实、8 个风险候选、关键风险列表和证据。
-- CLI `memo`：调用模型，输出未确认的 `memo_ready` bundle；无配置退出 3，调用/输出失败退出 5。
-- CLI `confirm`：复算硬事实、校验模型输出 SHA 后幂等保存；篡改退出 4。
+- CLI `memo`：旧的一步式调用，输出未确认的 `memo_ready` bundle；无配置退出 3，调用/输出失败退出 5。
+- CLI `agent`：运行时模型走 tool-or-final 规划（≤5 步），输出带轨迹与四能力台账的候选。
+- CLI `confirm`：复算硬事实、校验模型输出 SHA 与规划轨迹后幂等保存；篡改退出 4。
 - CLI `show` / `export`：回读正式对象，导出 JSON/Markdown。
-- Web：`GET /` 工作台、`POST /api/intake`、`POST /api/memo`、`POST /api/confirm`、`GET /api/memos/{id}`、`/download/{id}.json|md`、`/healthz`。
-- Web 错误语义：无模型 503，传输失败 502，非法输出/确认失败 422。
+- Web 页面：`/` 落地、`/app` 工作台、`/memos` 库、`/memos/{id}` 详情、`/assistant` 模型对照、`/settings/ai` BYOK、`/help` 帮助。
+- Web API：`/api/intake`、`/api/agent`、`/api/memo`、`/api/confirm`、`/api/memos/{id}`、`/api/settings`、`/download/{id}.json|md`、`/healthz`。
+- Web 错误语义：无模型 503，传输失败 502，非法规划/输出/确认失败 422。
 
 ## 样例与边界
 

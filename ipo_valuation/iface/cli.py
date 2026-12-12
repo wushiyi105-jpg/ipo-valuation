@@ -20,6 +20,7 @@ from ipo_valuation.domain.engine import (
     load_case,
     load_memo_bundle,
     make_memo_bundle,
+    run_agent_memo,
 )
 from ipo_valuation.domain.model import (
     ModelCallError,
@@ -28,6 +29,7 @@ from ipo_valuation.domain.model import (
     model_config,
     run_model,
 )
+from ipo_valuation.domain.plan import PlanError
 from ipo_valuation.domain.store import MemoStore
 
 app = typer.Typer(help="打新估值：一级市场(打新)视角，区别于二级盯盘")
@@ -81,6 +83,36 @@ def memo(
     console.print(
         f"[green]已写出待确认备忘录：{out}；run={model_run['run_id']}；"
         f"输出 SHA={model_run['output_sha256']}[/green]"
+    )
+
+
+@app.command()
+def agent(
+    input_path: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)],
+    out: Annotated[Path, typer.Option("--out", "-o", dir_okay=False)],
+) -> None:
+    """Run the model through the tool-or-final plan, then write a candidate memo."""
+    try:
+        bundle = run_agent_memo(load_case(input_path))
+    except ModelConfigError as exc:
+        console.print(f"[red]模型未配置：{exc}[/red]")
+        raise typer.Exit(3) from exc
+    except (
+        CaseValidationError,
+        ModelCallError,
+        ModelOutputError,
+        PlanError,
+        json.JSONDecodeError,
+        OSError,
+    ) as exc:
+        console.print(f"[red]规划执行失败：{exc}[/red]")
+        raise typer.Exit(5) from exc
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(export_json(bundle), encoding="utf-8")
+    console.print(
+        f"[green]已写出候选：{out}；步数 {bundle['plan']['summary']['step_count']}；"
+        f"工具调用 {bundle['plan']['summary']['tool_calls']}；"
+        f"输出 SHA={bundle['model_output_sha256']}[/green]"
     )
 
 

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+  <p class="eyebrow">发行估值 · 风险备忘录</p>
+  <h1>先查发行材料，再写估值判断</h1>
+  <p class="lead">规则层先把发行价、摊薄 EPS、发行 PE、行业 PE 区间、参考区间、募资与锁定结构算成硬事实；
+  运行时模型必须先用只读工具查证据，再从已触发风险里选事项、写判断，经数字与来源门禁校验后由你确认保存。</p>
+  <div class="actions">
+    <a class="btn primary" href="/app">打开工作台</a>
+    <a class="btn" href="/assistant">看模型对照</a>
+  </div>
+</section>
+
+<section class="grid four">
+  <article class="card"><h2>判断</h2><p>3–5 项风险，覆盖关键风险与用户关注点；立场四选一，不允许自由发挥。</p></article>
+  <article class="card"><h2>解释</h2><p>规划轨迹逐条记录查了哪个工具、看到什么、为什么这样判断。</p></article>
+  <article class="card"><h2>生成</h2><p>摘要与风险条目中文成文；所有数字必须逐字来自硬事实显示值。</p></article>
+  <article class="card"><h2>规划</h2><p>tool-or-final 协议，最多 5 步；final 前必须至少成功查一次工具。</p></article>
+</section>
+
+<section class="panel">
+  <h2>落位表</h2>
+  <table class="stack">
+    <thead><tr><th>环节</th><th>谁做</th><th>产物</th></tr></thead>
+    <tbody>
+      <tr><td data-label="环节">硬事实</td><td data-label="谁做">规则层</td><td data-label="产物">发行价、EPS、PE、区间、募资、锁定</td></tr>
+      <tr><td data-label="环节">查证据</td><td data-label="谁做">运行时模型调只读工具</td><td data-label="产物">有 SHA 的观测记录</td></tr>
+      <tr><td data-label="环节">写判断</td><td data-label="谁做">运行时模型</td><td data-label="产物">摘要 + 风险条目 + 立场</td></tr>
+      <tr><td data-label="环节">确认保存</td><td data-label="谁做">你</td><td data-label="产物">正式备忘录 + JSON/Markdown</td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}

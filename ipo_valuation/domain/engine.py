@@ -22,9 +22,23 @@ from ipo_valuation.domain.analysis import (
 from ipo_valuation.domain.analysis import (
     load_case as load_case_file,
 )
-from ipo_valuation.domain.model import ModelOutputError, validate_model_output
+from ipo_valuation.domain.model import (
+    ModelOutputError,
+    chat_json,
+    model_config,
+    planner_messages,
+    validate_model_output,
+)
+from ipo_valuation.domain.plan import (
+    PlanError,
+    explain_trace,
+    plan_summary,
+    run_plan,
+    validate_plan,
+)
 from ipo_valuation.domain.render import render_markdown
 from ipo_valuation.domain.store import MemoStore
+from ipo_valuation.domain.tools import TOOL_STEP_LIMIT, TOOL_VERSION, ToolRegistry
 
 
 class ConfirmError(ValueError):
@@ -63,6 +77,84 @@ def make_memo_bundle(
         "model_output_sha256": output_sha,
         "notice": "这是待确认候选，尚未写入正式对象；确认前请核对来源、口径和人工复核事项。",
     }
+
+
+def run_agent_memo(
+    case: dict[str, Any], decide: Any = None
+) -> dict[str, Any]:
+    """Runtime model must query read-only tools before writing the memo."""
+    draft = build_facts_draft(case)
+    config = model_config()
+    if decide is None:
+
+        def decide(state: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
+            return chat_json(planner_messages(draft, state), config=config)
+
+    memo, trace = run_plan(draft, case, decide)
+    summary = plan_summary(trace)
+    summary["output_sha256"] = sha256_value(memo)
+    capabilities = {
+        "judgement": {
+            "where": "memo.items 只在已触发风险中选择，覆盖关键风险与用户关注点，stance 四选一",
+            "evidence": "critical_risk_ids + risk.source_ids",
+        },
+        "explanation": {
+            "where": "explanation 逐步说明查了什么、为什么查、最终依据",
+            "step_count": len(trace),
+        },
+        "generation": {
+            "where": "summary + items 中文判断，数字逐字来自 hard facts display",
+            "items": len(memo["items"]),
+        },
+        "planning": {
+            "where": "run_plan 的 tool-or-final 协议",
+            "tool_version": TOOL_VERSION,
+            "step_limit": TOOL_STEP_LIMIT,
+            "tool_calls": summary["tool_calls"],
+        },
+    }
+    probe_state = {
+        "step": 1,
+        "tools": ToolRegistry(draft, case).describe(),
+        "trace": [],
+    }
+    request_sha = sha256_value(planner_messages(draft, probe_state))
+    bundle = {
+        "bundle_version": "0.3",
+        "stage": "agent",
+        "status": "memo_ready",
+        "case": copy.deepcopy(case),
+        "draft": draft,
+        "memo": memo,
+        "explanation": explain_trace(trace),
+        "plan": {"trace": trace, "summary": summary},
+        "capabilities": capabilities,
+        "model_run": {
+            "run_id": str(uuid.uuid4()),
+            "provider": "openai-compatible",
+            "model": config["model"],
+            "host": request_host(config),
+            "temperature": 0,
+            "request_sha256": request_sha,
+            "output_sha256": summary["output_sha256"],
+            "decisions": len(trace),
+            "status": "validated",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        },
+        "input_sha256": draft["input_sha256"],
+        "hard_facts_sha256": draft["hard_facts_sha256"],
+        "model_output_sha256": summary["output_sha256"],
+        "notice": "这是待确认候选，尚未写入正式对象；确认前请核对来源、口径和人工复核事项。",
+    }
+    return bundle
+
+
+def request_host(config: dict[str, str]) -> str:
+    from urllib.parse import urlparse
+
+    base = config["base_url"].rstrip("/")
+    endpoint = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
+    return urlparse(endpoint).netloc
 
 
 def load_memo_bundle(path: Path) -> dict[str, Any]:
@@ -117,6 +209,20 @@ def confirm_bundle(bundle: dict[str, Any], store: MemoStore | None = None) -> di
 
     memo = validate_model_output(bundle["memo"], rebuilt)
     memo_sha = sha256_value(memo)
+    plan_doc = None
+    if bundle.get("stage") == "agent" or "plan" in bundle:
+        plan_doc = bundle.get("plan")
+        if not isinstance(plan_doc, dict) or not isinstance(plan_doc.get("trace"), list):
+            raise ConfirmError("agent bundle must carry plan.trace")
+        try:
+            validate_plan(plan_doc["trace"], bundle["memo"], rebuilt)
+        except (PlanError, ModelOutputError) as exc:
+            raise ConfirmError(f"plan validation failed: {exc}") from exc
+        summary = plan_doc.get("summary")
+        if not isinstance(summary, dict) or summary.get("output_sha256") != memo_sha:
+            raise ConfirmError("plan summary output_sha256 does not match memo")
+        if not isinstance(bundle.get("capabilities"), dict) or not bundle["capabilities"]:
+            raise ConfirmError("agent bundle must carry capabilities")
     if bundle["model_output_sha256"] != memo_sha:
         raise ConfirmError("model output hash mismatch: memo changed before confirmation")
     run = _validate_model_run(bundle["model_run"])
@@ -155,6 +261,11 @@ def confirm_bundle(bundle: dict[str, Any], store: MemoStore | None = None) -> di
             "不构成投资建议、估值结论或收益承诺。"
         ),
     }
+    if plan_doc is not None:
+        record["stage"] = "agent"
+        record["plan"] = plan_doc
+        record["capabilities"] = bundle["capabilities"]
+        record["explanation"] = str(bundle.get("explanation", ""))
     return (store or MemoStore()).save(record)
 
 

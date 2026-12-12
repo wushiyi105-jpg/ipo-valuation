@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ipo_valuation"
-version = "0.3.0"
+version = "0.4.0"
 description = "打新估值：一级市场(打新)视角，区别于二级盯盘"
 readme = "README.md"
 requires-python = ">=3.10"

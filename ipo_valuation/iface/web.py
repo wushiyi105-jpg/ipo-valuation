@@ -9,9 +9,17 @@ from urllib.parse import quote
 
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from ipo_valuation import __version__
+from ipo_valuation.domain.ai_settings import (
+    apply_env,
+    clear_key,
+    probe_saved,
+    save_settings,
+    settings_view,
+)
 from ipo_valuation.domain.analysis import CaseValidationError
 from ipo_valuation.domain.engine import (
     ConfirmError,
@@ -20,6 +28,7 @@ from ipo_valuation.domain.engine import (
     export_json,
     export_markdown,
     make_memo_bundle,
+    run_agent_memo,
 )
 from ipo_valuation.domain.model import (
     ModelCallError,
@@ -28,30 +37,122 @@ from ipo_valuation.domain.model import (
     model_config,
     run_model,
 )
+from ipo_valuation.domain.plan import PlanError
+from ipo_valuation.domain.render import STANCE_LABELS
 from ipo_valuation.domain.store import MemoStore
 
 app = FastAPI(title="打新估值", version=__version__)
-templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))
+PKG = Path(__file__).resolve().parents[1]
+templates = Jinja2Templates(directory=str(PKG / "templates"))
+app.mount("/static", StaticFiles(directory=str(PKG / "static")), name="static")
+
+_state: dict[str, bool] = {"env": False}
+
+
+@app.middleware("http")
+async def lazy_settings(request: Request, call_next: Any) -> Any:
+    if not _state["env"]:
+        _state["env"] = True
+        apply_env()
+    return await call_next(request)
+
+
+def page(request: Request, name: str, context: dict[str, Any] | None = None) -> HTMLResponse:
+    base = {"request": request, "version": __version__}
+    base.update(context or {})
+    return templates.TemplateResponse(request=request, name=name, context=base)
 
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request=request,
-        name="index.html",
-        context={
-            "title": "打新估值",
-            "difference": "一级市场(打新)视角，区别于二级盯盘",
-            "model_task": "依据发行材料与核算事实生成有来源的估值风险备忘录",
-            "artifact": "发行估值风险备忘录",
-            "stage": "B · 运行时模型核心路径与确认保存",
+def landing(request: Request) -> HTMLResponse:
+    return page(request, "landing.html", {"title": "打新估值", "active": "home"})
+
+
+@app.get("/app", response_class=HTMLResponse)
+def workbench(request: Request) -> HTMLResponse:
+    count = len(MemoStore().list())
+    return page(
+        request,
+        "app_home.html",
+        {"title": "工作台", "active": "app", "memo_count": count},
+    )
+
+
+@app.get("/memos", response_class=HTMLResponse)
+def memo_list(request: Request) -> HTMLResponse:
+    rows = []
+    for record in MemoStore().list():
+        rows.append(
+            {
+                "memo_id": record["memo_id"],
+                "title": record["title"],
+                "issuer": record["hard_facts"]["issuer"]["name"],
+                "stance": STANCE_LABELS.get(record["memo"]["stance"], record["memo"]["stance"]),
+                "data_as_of": record["data_as_of"],
+            }
+        )
+    return page(request, "memos.html", {"title": "备忘录库", "active": "memos", "records": rows})
+
+
+@app.get("/memos/{memo_id}", response_class=HTMLResponse)
+def memo_detail(request: Request, memo_id: str) -> HTMLResponse:
+    record = MemoStore().get(memo_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="memo not found")
+    keys = (
+        "offer_price",
+        "eps_ttm",
+        "offer_pe",
+        "peer_median_pe",
+        "pe_premium",
+        "reference_band",
+        "price_vs_band_high",
+        "net_proceeds",
+        "net_proceeds_to_assets",
+        "revenue_growth",
+        "profit_growth",
+        "cash_conversion",
+        "lockup_ratio",
+        "use_of_proceeds",
+    )
+    metrics = [record["hard_facts"]["metrics"][key] for key in keys]
+    titles = {risk["risk_id"]: risk["title"] for risk in record["risks"]}
+    return page(
+        request,
+        "memo_detail.html",
+        {
+            "title": record["title"],
+            "active": "memos",
+            "record": record,
+            "metrics": metrics,
+            "risk_titles": titles,
+            "stance": STANCE_LABELS.get(record["memo"]["stance"], record["memo"]["stance"]),
         },
     )
 
 
+@app.get("/assistant", response_class=HTMLResponse)
+def assistant(request: Request) -> HTMLResponse:
+    return page(request, "assistant.html", {"title": "模型对照", "active": "assistant"})
+
+
+@app.get("/settings/ai", response_class=HTMLResponse)
+def settings_page(request: Request) -> HTMLResponse:
+    return page(
+        request,
+        "settings_ai.html",
+        {"title": "AI 设置", "active": "settings", "view": settings_view()},
+    )
+
+
+@app.get("/help", response_class=HTMLResponse)
+def help_page(request: Request) -> HTMLResponse:
+    return page(request, "help.html", {"title": "帮助", "active": "help"})
+
+
 @app.get("/api/sample")
 def sample_case() -> dict[str, Any]:
-    path = Path(__file__).resolve().parents[2] / "examples" / "ipo-valuation-case.json"
+    path = PKG.parent / "examples" / "ipo-valuation-case.json"
     if not path.exists():
         raise HTTPException(status_code=404, detail="sample not found")
     return json.loads(path.read_text(encoding="utf-8"))
@@ -66,11 +167,32 @@ def model_status() -> dict[str, str]:
     return {"status": "configured", "host": config["base_url"], "model": config["model"]}
 
 
+@app.get("/api/stats")
+def stats() -> dict[str, int]:
+    records = MemoStore().list()
+    confirmed = sum(1 for record in records if record["status"] == "confirmed")
+    return {"memos": len(records), "confirmed": confirmed}
+
+
 @app.post("/api/intake")
 def intake(case: Annotated[dict[str, Any], Body()]) -> dict[str, Any]:
     try:
         return build_draft(case)
     except CaseValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/agent")
+def agent(case: Annotated[dict[str, Any], Body()]) -> dict[str, Any]:
+    try:
+        return run_agent_memo(case)
+    except CaseValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ModelConfigError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ModelCallError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except (PlanError, ModelOutputError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
@@ -96,7 +218,7 @@ def confirm(bundle: Annotated[dict[str, Any], Body()]) -> dict[str, Any]:
         return confirm_bundle(bundle, MemoStore())
     except ConfirmError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except (CaseValidationError, ModelOutputError) as exc:
+    except (CaseValidationError, ModelOutputError, PlanError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
@@ -106,6 +228,38 @@ def get_memo(memo_id: str) -> dict[str, Any]:
     if not record:
         raise HTTPException(status_code=404, detail="memo not found")
     return record
+
+
+@app.get("/api/settings")
+def read_settings() -> dict[str, Any]:
+    return settings_view()
+
+
+@app.post("/api/settings")
+def write_settings(payload: Annotated[dict[str, Any], Body()]) -> dict[str, Any]:
+    try:
+        return save_settings(
+            str(payload.get("base_url", "")),
+            str(payload.get("model", "")),
+            payload.get("api_key") if isinstance(payload.get("api_key"), str) else None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/settings/probe")
+def probe_settings() -> dict[str, Any]:
+    try:
+        return probe_saved()
+    except ModelConfigError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ModelCallError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/settings/clear")
+def clear_settings() -> dict[str, Any]:
+    return clear_key()
 
 
 @app.get("/download/{memo_id}.json")

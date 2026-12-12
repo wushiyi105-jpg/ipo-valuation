@@ -70,3 +70,10 @@ class MemoStore:
                 "SELECT record_json FROM memos WHERE memo_id = ?", (memo_id,)
             ).fetchone()
         return json.loads(row[0]) if row else None
+
+    def list(self, limit: int = 50) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT record_json FROM memos ORDER BY created_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [json.loads(row[0]) for row in rows]

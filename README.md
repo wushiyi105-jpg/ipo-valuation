@@ -77,4 +77,4 @@ docs/           商用标准、AI 能力边界、构建状态
 
 ## 作者
 
-大钊 · GitHub @wushiyi105-jpg · 17382987315
+Vivienne Laurent · GitHub @wuVivienne Laurent105-jpg · CandiceUrbanova@outlook.com

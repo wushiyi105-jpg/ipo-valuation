@@ -77,4 +77,4 @@ docs/           商用标准、AI 能力边界、构建状态
 
 ## 作者
 
-Ophelia Hartwell · GitHub @wuOphelia Hartwell105-jpg · CandiceUrbanova@outlook.com
+Ophelia Hartwell · GitHub @wushiyi105-jpg · CandiceUrbanova@outlook.com

@@ -50,4 +50,4 @@ This tool only organizes primary-market issuance materials and highlights risks.
 
 ## Author
 
-Vivienne Laurent · GitHub @wuVivienne Laurent105-jpg · CandiceUrbanova@outlook.com
+Ophelia Hartwell · GitHub @wuOphelia Hartwell105-jpg · CandiceUrbanova@outlook.com

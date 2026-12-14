@@ -143,6 +143,13 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 @pytest.fixture
+def db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    path = tmp_path / "memos.db"
+    monkeypatch.setenv("IPO_VALUATION_DB", str(path))
+    return str(path)
+
+
+@pytest.fixture
 def model_server(monkeypatch: pytest.MonkeyPatch) -> Any:
     server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
     server.requests = []  # type: ignore[attr-defined]

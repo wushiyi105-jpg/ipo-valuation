@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.1 - 2026-12-14
+
+- 确认门禁重放：IPO-R1 对每个成功工具按 registry 重放并核观测字节摘要，失败工具重放错误文本；
+  轨迹步序、final 归属、summary/explanation/capabilities 从已核轨迹派生或严格比对；stage/base/agent
+  与 bundle_version 绑定，base 不得携带 plan/capabilities，agent 不得缺；base/agent request SHA 与
+  model_run decisions 复核。
+- BYOK 即时生效：IPO-R2 `effective_config()` 每次调用读取外部非空 `LLM_*` 优先、否则应用数据库；
+  保存/清除只改 SQLite，不再注入或覆盖 `os.environ`；业务、探测、页面共用同一有效配置。
+- 实际证据：IPO-R3 新增同固定输入双合法 final 的实际确认 JSON/Markdown/plan/模型交换/manifest，
+  以及工具失败改选恢复记录；CI 上传 `test-evidence/` 全目录。
+- 存储：同一输入不同合法输出按 `(case_id,input_sha256,output_sha256)` 保存为不同记录，同输出幂等。
+- 测试与文档：补充篡改观测、随机 SHA、重算 SHA 错误观测、summary/解释/阶段/final 归属、六步、
+  设置 A→B→清 Key、外部环境优先与双输出证据；版本 0.4.1。
+
 ## 0.4.0 - 2026-12-12
 
 - 阶段 C：7 个只读工具（`case_profile`/`offering_terms`/`metric_lookup`/`risk_detail`/

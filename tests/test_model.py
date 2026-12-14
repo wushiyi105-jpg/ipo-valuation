@@ -13,6 +13,7 @@ from ipo_valuation.domain.model import (
     ModelCallError,
     ModelConfigError,
     ModelOutputError,
+    base_request_sha256,
     run_model,
     validate_model_output,
 )
@@ -28,12 +29,13 @@ def memo_for_sample() -> dict:
 
 
 def run_for(memo: dict) -> dict:
+    draft = draft_for_sample()
     return {
         "run_id": "run-synthetic-001",
         "provider": "openai-compatible",
         "model": "synthetic-model",
         "host": "127.0.0.1:1",
-        "request_sha256": "a" * 64,
+        "request_sha256": base_request_sha256(draft, "synthetic-model"),
         "output_sha256": sha256_value(memo),
         "status": "validated",
         "created_at": "2026-12-10T06:00:00+00:00",

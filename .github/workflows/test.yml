@@ -41,7 +41,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: synthetic-evidence-${{ matrix.python-version }}
-          path: synthetic-http-evidence.json
+          path: |
+            synthetic-http-evidence.json
+            test-evidence/
           if-no-files-found: warn
       - name: Build wheel and run outside source
         run: |

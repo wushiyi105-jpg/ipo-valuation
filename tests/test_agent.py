@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import copy
+import threading
+from http.server import ThreadingHTTPServer
 
 import pytest
-from conftest import fresh_output, sample
+from conftest import _Handler, fresh_output, sample
 from fastapi.testclient import TestClient
 
+from ipo_valuation.domain.ai_settings import settings_view
+from ipo_valuation.domain.analysis import sha256_value
 from ipo_valuation.domain.engine import ConfirmError, confirm_bundle, run_agent_memo
 from ipo_valuation.domain.model import ModelOutputError, probe_model
 from ipo_valuation.domain.plan import PlanError, PlanStepLimitError, run_plan
@@ -155,6 +159,200 @@ def test_confirm_rejects_plan_without_observation(case, model_server, db):
     bundle["plan"]["trace"][0]["observation_sha256"] = ""
     with pytest.raises(ConfirmError):
         confirm_bundle(copy.deepcopy(bundle), MemoStore())
+
+
+def _bundle(case, steps):
+    return run_agent_memo(case, lambda state, trace: steps.pop(0))
+
+
+def test_confirm_rejects_tampered_tool_observation(case, db):
+    bundle = _bundle(
+        case,
+        [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "结论"},
+        ],
+    )
+    bundle["plan"]["trace"][0]["observation"]["case_id"] = "tampered"
+    with pytest.raises(ConfirmError, match="observation"):
+        confirm_bundle(copy.deepcopy(bundle), MemoStore())
+
+
+def test_confirm_rejects_random_observation_sha(case, db):
+    bundle = _bundle(
+        case,
+        [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "结论"},
+        ],
+    )
+    bundle["plan"]["trace"][0]["observation_sha256"] = "x" * 64
+    with pytest.raises(ConfirmError):
+        confirm_bundle(copy.deepcopy(bundle), MemoStore())
+
+
+def test_confirm_rejects_recomputed_hash_for_wrong_observation(case, db):
+    bundle = _bundle(
+        case,
+        [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "结论"},
+        ],
+    )
+    observation = bundle["plan"]["trace"][0]["observation"]
+    observation["case_id"] = "tampered"
+    bundle["plan"]["trace"][0]["observation_sha256"] = sha256_value(observation)
+    with pytest.raises(ConfirmError, match="replay|observation"):
+        confirm_bundle(copy.deepcopy(bundle), MemoStore())
+
+
+def test_confirm_rejects_plan_summary_and_explanation_tamper(case, db):
+    bundle = _bundle(
+        case,
+        [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "结论"},
+        ],
+    )
+    bundle["plan"]["summary"]["step_count"] = 99
+    with pytest.raises(ConfirmError, match="summary"):
+        confirm_bundle(copy.deepcopy(bundle), MemoStore())
+    bundle = _bundle(
+        case,
+        [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "结论"},
+        ],
+    )
+    bundle["explanation"] = "伪造的取证轨迹"
+    with pytest.raises(ConfirmError, match="explanation"):
+        confirm_bundle(copy.deepcopy(bundle), MemoStore())
+
+
+def test_confirm_rejects_actual_six_step_plan(case, db):
+    bundle = _bundle(
+        case,
+        [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "结论"},
+        ],
+    )
+    tool_step = copy.deepcopy(bundle["plan"]["trace"][0])
+    final_step = bundle["plan"]["trace"][1]
+    trace = []
+    for index in range(1, 6):
+        item = copy.deepcopy(tool_step)
+        item["step"] = index
+        trace.append(item)
+    final_step["step"] = 6
+    trace.append(final_step)
+    bundle["plan"]["trace"] = trace
+    with pytest.raises(ConfirmError, match="exceeds"):
+        confirm_bundle(copy.deepcopy(bundle), MemoStore())
+
+
+def test_confirm_rejects_stage_downgrade(case, db):
+    bundle = _bundle(
+        case,
+        [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "结论"},
+        ],
+    )
+    bundle["stage"] = "base"
+    bundle["bundle_version"] = "0.2"
+    with pytest.raises(ConfirmError, match="base bundle"):
+        confirm_bundle(copy.deepcopy(bundle), MemoStore())
+
+
+def test_confirm_rejects_final_attribution_change(case, db):
+    bundle = _bundle(
+        case,
+        [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "结论"},
+        ],
+    )
+    bundle["plan"]["trace"][-1]["output"]["stance"] = "selective"
+    with pytest.raises(ConfirmError, match="final output"):
+        confirm_bundle(copy.deepcopy(bundle), MemoStore())
+
+
+def test_confirm_rejects_base_bundle_with_plan(case, db):
+    bundle = _bundle(
+        case,
+        [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "结论"},
+        ],
+    )
+    bundle["stage"] = "base"
+    bundle["bundle_version"] = "0.2"
+    with pytest.raises(ConfirmError, match="base bundle"):
+        confirm_bundle(copy.deepcopy(bundle), MemoStore())
+
+
+def test_settings_reload_between_a_and_b_and_clear(model_server, db, monkeypatch):
+    for name in ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    second = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    second.requests = []
+    second.auth_headers = []
+    second.replies = []
+    second.output = fresh_output()
+    second.responses = []
+    second.fail_status = 0
+    thread = threading.Thread(target=second.serve_forever, daemon=True)
+    thread.start()
+    try:
+        client = TestClient(app)
+        assert client.get("/settings/ai").status_code == 200
+        host_a = f"http://127.0.0.1:{model_server.server_port}/v1"
+        host_b = f"http://127.0.0.1:{second.server_port}/v1"
+        assert client.post(
+            "/api/settings",
+            json={"base_url": host_a, "model": "model-a", "api_key": "key-a"},
+        ).status_code == 200
+        model_server.responses = [  # type: ignore[attr-defined]
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "A 结论"},
+        ]
+        assert client.post("/api/agent", json=sample()).status_code == 200
+        assert model_server.requests[-1]["model"] == "model-a"  # type: ignore[attr-defined]
+        assert model_server.auth_headers[-1] == "Bearer key-a"  # type: ignore[attr-defined]
+
+        assert client.post(
+            "/api/settings",
+            json={"base_url": host_b, "model": "model-b", "api_key": "key-b"},
+        ).status_code == 200
+        second.responses = [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "B 结论"},
+        ]
+        assert client.post("/api/agent", json=sample()).status_code == 200
+        assert second.requests[-1]["model"] == "model-b"
+        assert second.auth_headers[-1] == "Bearer key-b"
+        assert all(request["model"] != "model-b" for request in model_server.requests)  # type: ignore[attr-defined]
+
+        assert client.post("/api/settings/clear").status_code == 200
+        second.responses = [
+            {"action": "tool", "tool": "case_profile", "args": {}, "reason": "先看"},
+            {"action": "final", "output": fresh_output(), "reason": "清 Key 后结论"},
+        ]
+        assert client.post("/api/agent", json=sample()).status_code == 200
+        assert second.auth_headers[-1] == ""
+    finally:
+        second.shutdown()
+        second.server_close()
+        thread.join(timeout=2)
+
+
+def test_settings_external_env_precedence_is_labeled(model_server, db):
+    view = settings_view()
+    assert view["effective_base_url"].startswith("http://127.0.0.1:")
+    assert view["base_url_source"] == "env"
+    assert "LLM_BASE_URL" in view["env_fields"]
+    assert view["source"] in {"env", "mixed"}
 
 
 def test_http_agent_confirm_and_pages(case, model_server, db):

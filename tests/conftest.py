@@ -96,6 +96,19 @@ def fresh_output() -> dict[str, Any]:
     return copy.deepcopy(valid_model_output())
 
 
+def valid_model_output_b() -> dict[str, Any]:
+    base = valid_model_output()
+    return {
+        "summary": "发行价高于行业估值区间，盈利质量与现金转化偏弱，建议选择性参与并补充核验。",
+        "stance": "selective",
+        "items": copy.deepcopy(base["items"][:4]),
+    }
+
+
+def fresh_output_b() -> dict[str, Any]:
+    return copy.deepcopy(valid_model_output_b())
+
+
 class _Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         if not self.path.endswith("/chat/completions"):
@@ -105,6 +118,7 @@ class _Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         body = json.loads(self.rfile.read(length).decode("utf-8"))
         self.server.requests.append(body)  # type: ignore[attr-defined]
+        self.server.auth_headers.append(self.headers.get("Authorization", ""))  # type: ignore[attr-defined]
         if self.server.fail_status:  # type: ignore[attr-defined]
             self.send_response(self.server.fail_status)  # type: ignore[attr-defined]
             self.end_headers()
@@ -114,6 +128,7 @@ class _Handler(BaseHTTPRequestHandler):
             output = self.server.responses.pop(0)  # type: ignore[attr-defined]
         else:
             output = self.server.output  # type: ignore[attr-defined]
+        self.server.replies.append(copy.deepcopy(output))  # type: ignore[attr-defined]
         content = json.dumps(output, ensure_ascii=False)
         envelope = {"choices": [{"message": {"content": content}}]}
         payload = json.dumps(envelope, ensure_ascii=False).encode("utf-8")
@@ -131,6 +146,8 @@ class _Handler(BaseHTTPRequestHandler):
 def model_server(monkeypatch: pytest.MonkeyPatch) -> Any:
     server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
     server.requests = []  # type: ignore[attr-defined]
+    server.auth_headers = []  # type: ignore[attr-defined]
+    server.replies = []  # type: ignore[attr-defined]
     server.output = fresh_output()  # type: ignore[attr-defined]
     server.responses = []  # type: ignore[attr-defined]
     server.fail_status = 0  # type: ignore[attr-defined]

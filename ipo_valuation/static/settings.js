@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
-      status(`已保存；Key 掩码 ${data.key_masked || "未设置"}`);
+      status(`已保存；应用 Key 掩码 ${data.key_masked || "未设置"}；当前生效 ${data.effective_model || data.model || "未配置"}`);
       $("api-key").value = "";
       location.reload();
     } catch (error) { status(`保存失败：${error.message}`, true); }

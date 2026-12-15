@@ -10,7 +10,7 @@
 
 | 能力 | 实现 | 可核对证据 |
 | --- | --- | --- |
-| 判断 | `memo.items` 只从已触发风险选 3–5 项；覆盖关键风险与 user_focus；stance 四选一 | `plan.trace` 每步 reason + `critical_risk_ids` |
+| 判断 | `memo.items` 只从已触发风险选 3–5 项（候选不足 3 项时覆盖全部）；覆盖关键风险与 user_focus；stance 四选一 | `plan.trace` 每步 reason + `critical_risk_ids` |
 | 解释 | `explanation` 逐步说明查了什么、为什么查、最终依据 | 详情页「规划轨迹与解释」、Markdown 第 7 节 |
 | 生成 | `summary` + 每项 judgement / verification_note / action 中文成文 | 数字必须逐字来自 hard facts 或风险规则 display |
 | 规划 | `run_plan` 的 tool-or-final 协议，最多 5 步；final 前至少一次成功工具调用 | `plan.summary.step_count/tool_calls/tool_version` |
@@ -26,7 +26,7 @@
 模型在给定硬事实、风险候选和证据范围内，每轮只做一个动作：
 
 - `tool`：选一个工具与参数，说明为什么查；
-- `final`：给出摘要、立场和 3–5 项风险判断，说明结论依据。
+- `final`：给出摘要、立场和 3–5 项风险判断（候选不足 3 项时覆盖全部），说明结论依据。
 
 模型不能新增风险、改写发行价/发行 PE/行业 PE/摊薄 EPS/参考估值区间/募资规模/用途占比/
 锁定比例/增长率/现金流，也不能编造数字或来源。
@@ -49,11 +49,11 @@
 - 端点非 2xx、不可达、包非法：显式失败，不伪造成功；传输失败只在 `chat_json` 内重试一次。
 - 规划协议：非 tool/final 动作拒绝；final 前无成功工具调用拒绝；超过 5 步抛
   `PlanStepLimitError`；工具未知、缺参、多参、非字符串参数均记失败步骤。
-- 模型输出：严格根字段、3–5 项、候选/证据/来源子集、证据来源必须出现在 `source_refs`、
+- 模型输出：严格根字段、3–5 项（候选不足 3 项时覆盖全部）、候选/证据/来源子集、证据来源必须出现在 `source_refs`、
   关键风险覆盖、用户关注点覆盖、优先级降序、严重度枚举、文本数字回溯。
 - 确认：复算输入 SHA 和硬事实 SHA；模型输出 SHA 与 model_run 一致；agent 文档追加
   `validate_plan`（轨迹非空、末步 final、有成功工具、观测 SHA、步数与 summary 一致）；
-  任何篡改拒绝。幂等：SQLite `(case_id, input_sha256)` 唯一。
+  任何篡改拒绝。幂等：SQLite `(case_id, input_sha256, output_sha256)` 唯一。
 
 ## 当前证据
 

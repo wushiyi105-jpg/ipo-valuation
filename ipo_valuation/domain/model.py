@@ -89,10 +89,21 @@ def validate_model_output(output: Any, draft: dict[str, Any]) -> dict[str, Any]:
     if stance not in ALLOWED_STANCE:
         raise ModelOutputError(f"invalid stance: {stance}")
     items = output["items"]
-    if not isinstance(items, list) or not (3 <= len(items) <= 5):
-        raise ModelOutputError("items must contain 3-5 entries")
-
+    if not isinstance(items, list):
+        raise ModelOutputError("items must be an array")
     risk_map = {item["risk_id"]: item for item in draft["risks"]}
+    if not risk_map:
+        raise ModelOutputError("no triggered risk candidates")
+    min_items = min(3, len(risk_map))
+    max_items = min(5, len(risk_map))
+    if not (min_items <= len(items) <= max_items):
+        if min_items == 3:
+            raise ModelOutputError("items must contain 3-5 entries")
+        raise ModelOutputError(
+            f"items must contain {min_items}-{max_items} entries "
+            f"for {len(risk_map)} triggered risks"
+        )
+
     evidence_map = {item["ref"]: item for item in draft["evidence"]}
     critical = set(draft["critical_risk_ids"])
     selected_ids: list[str] = []
@@ -289,7 +300,7 @@ def _messages(draft: dict[str, Any]) -> list[dict[str, str]]:
         "只允许从 given risks 中选择事项；不能新增风险、改写发行价、发行 PE、行业 PE、"
         "摊薄 EPS、参考估值区间、募资规模、用途占比、锁定比例、增长率或现金流。"
         "输出严格 JSON：summary（中文，400字以内）、stance（participate/selective/avoid/"
-        "insufficient_evidence）、items（3-5项）。每项必须含 risk_id、priority（1-5整数，"
+        "insufficient_evidence）、items（3-5项；若候选风险不足3项则覆盖全部候选）。每项必须含 risk_id、priority（1-5整数，"
         "5最重要）、severity（low/medium/high）、judgement（500字以内）、verification_note"
         "（500字以内）、action（300字以内）、source_refs（该风险 source_ids 的非空子集）、"
         "evidence_refs（该风险 evidence_refs 的非空子集，且证据来源必须出现在 source_refs）。"
@@ -387,7 +398,7 @@ PLANNER_SYSTEM = (
     "必须先查证据再下结论：final 之前至少成功调用一次工具；最多 5 步。"
     "可用工具在每轮 tools 列表里；args 只能是指定键，不得编造。"
     "final 的 output 必须严格符合：summary≤400字；stance ∈ participate/selective/avoid/"
-    "insufficient_evidence；items 3-5 项，每项 risk_id、priority 1-5 整数（5 最重要）、"
+    "insufficient_evidence；items 3-5 项（若候选风险不足3项则覆盖全部候选），每项 risk_id、priority 1-5 整数（5 最重要）、"
     "severity low/medium/high、judgement≤500字、verification_note≤500字、action≤300字、"
     "source_refs 与 evidence_refs 为对应风险子集且证据来源必须在 source_refs 中；"
     "覆盖 critical_risk_ids 与 user_focus；按 priority 降序；"

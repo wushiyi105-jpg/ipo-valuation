@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import fresh_output, sample
+from conftest import fresh_output, low_risk_case, low_risk_output, sample
 
 from ipo_valuation.domain.analysis import sha256_value
 from ipo_valuation.domain.engine import build_draft, confirm_bundle, make_memo_bundle
@@ -46,6 +46,16 @@ def test_valid_output_is_accepted() -> None:
     memo = validate_model_output(fresh_output(), draft_for_sample())
     assert memo["stance"] == "avoid"
     assert len(memo["items"]) == 5
+
+
+def test_low_risk_case_accepts_all_available_candidates() -> None:
+    draft = build_draft(low_risk_case())
+    assert draft["risk_count"] == 2
+    memo = validate_model_output(low_risk_output(), draft)
+    assert [item["risk_id"] for item in memo["items"]] == [
+        "REVIEW_ASSUMPTIONS",
+        "REVIEW_DISCLOSURE",
+    ]
 
 
 def test_unknown_risk_rejected() -> None:

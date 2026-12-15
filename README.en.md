@@ -4,7 +4,7 @@ A primary-market IPO valuation and risk-memo tool for the `next40-20261210` port
 
 ## Stage
 
-Phase B: deterministic facts, the runtime OpenAI-compatible model path, confirmation, SQLite persistence and JSON/Markdown export are implemented. Phase C productization, four AI capabilities, accounts/permissions, Docker delivery and the 85-point self-check are not started.
+Phase C complete: deterministic facts, runtime model tool-or-final planning, four AI capabilities, seven product pages, BYOK, confirmation gates and the 85-point self-check. The repository is an independent `next40-20261210` project; the 40-repository batch is still awaiting unified review.
 
 ## Core model task
 
@@ -24,6 +24,8 @@ pip install -e ".[dev]"
 ipo_valuation intake --input examples/ipo-valuation-case.json --out facts.json
 # Configure an OpenAI-compatible runtime endpoint first:
 ipo_valuation memo --input examples/ipo-valuation-case.json --out memo.json
+# Or use the tool-or-final planner:
+ipo_valuation agent --input examples/ipo-valuation-case.json --out memo.json
 ipo_valuation confirm --memo memo.json
 ipo_valuation show --memo-id <MEMO_ID>
 ipo_valuation export --memo-id <MEMO_ID> --format md --out memo.md
@@ -37,9 +39,10 @@ Environment variables: `LLM_BASE_URL`, `LLM_MODEL`, optional `LLM_API_KEY`, `LLM
 
 - CLI `intake`: validate input and print hard facts, risk candidates, critical ids and evidence.
 - CLI `memo`: call the runtime model and write an unconfirmed `memo_ready` bundle. Exit 3 when the model is not configured, exit 5 on model transport/output failure.
-- CLI `confirm`: recompute facts, verify model-output SHA, then persist idempotently; tampering exits 4.
+- CLI `agent`: run the model through the tool-or-final plan (up to five steps) and write a candidate with its trace.
+- CLI `confirm`: recompute facts, verify model-output SHA and the plan trace, then persist idempotently; tampering exits 4.
 - CLI `show` / `export`: read back a confirmed object and export JSON/Markdown.
-- Web: workbench plus `/api/intake`, `/api/memo`, `/api/confirm`, `/api/memos/{id}`, `/download/{id}.json|md`, `/healthz`.
+- Web: seven pages plus `/api/intake`, `/api/agent`, `/api/memo`, `/api/confirm`, `/api/memos/{id}`, `/download/{id}.json|md`, `/healthz`.
 - Web errors: 503 when the runtime model is absent, 502 on transport failure, 422 on invalid output or confirmation.
 
 ## Sample boundary

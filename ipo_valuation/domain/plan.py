@@ -6,7 +6,11 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from ipo_valuation.domain.model import ModelOutputError, validate_model_output
+from ipo_valuation.domain.model import (
+    ModelCallError,
+    ModelOutputError,
+    validate_model_output,
+)
 from ipo_valuation.domain.tools import (
     TOOL_STEP_LIMIT,
     TOOL_VERSION,
@@ -87,7 +91,11 @@ def run_plan(
             step = decide({"step": index, "tools": registry.describe(), "trace": trace}, trace)
         except PlanStepLimitError:
             raise
-        except Exception as exc:  # model transport or protocol failure on this decision
+        except ModelCallError:
+            # Keep transport/configuration failures distinguishable from bad plans so
+            # the Web layer can return 502 instead of treating them as 422 validation errors.
+            raise
+        except Exception as exc:  # protocol failure on this decision
             raise PlanError(f"model decision failed at step {index}: {exc}") from exc
         step = _decision(step, index)
         if step["action"] == "tool":

@@ -81,7 +81,7 @@ def test_same_input_dual_final_artifacts(model_server, db, evidence_dir):
             json.dumps(exchange, ensure_ascii=False, indent=2) + "\n",
         )
     manifest = {
-        "task_id": "next40-04-ipo-valuation-fix-c73cf6c-20261214",
+        "task_id": "next40-04-ipo-valuation-l3-20261215",
         "case_id": record_a["case_id"],
         "input_sha256": record_a["input_sha256"],
         "hard_facts_sha256": record_a["hard_facts_sha256"],
@@ -129,7 +129,7 @@ def test_tool_error_recovery_is_archived(evidence_dir, db):
         evidence_dir / "ipo-valuation-recovery.json",
         json.dumps(
             {
-                "task_id": "next40-04-ipo-valuation-fix-c73cf6c-20261214",
+                "task_id": "next40-04-ipo-valuation-l3-20261215",
                 "case_id": record["case_id"],
                 "memo_id": record["memo_id"],
                 "input_sha256": record["input_sha256"],

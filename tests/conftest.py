@@ -19,6 +19,77 @@ def sample() -> dict[str, Any]:
     return json.loads(SAMPLE_PATH.read_text(encoding="utf-8"))
 
 
+def low_risk_case() -> dict[str, Any]:
+    """A valid case where only the two mandatory review candidates trigger."""
+    case = sample()
+    case["offering"].update(
+        {
+            "offer_price": 30.0,
+            "new_shares": 20_000_000,
+            "pre_issue_shares": 120_000_000,
+            "post_issue_shares": 140_000_000,
+            "lockup_shares": 10_000_000,
+            "net_proceeds": 500_000_000,
+            "use_of_proceeds": [
+                {"category": "募投项目", "amount": 300_000_000, "share": 0.60},
+                {"category": "补充流动资金", "amount": 200_000_000, "share": 0.40},
+            ],
+        }
+    )
+    case["financials"].update(
+        {
+            "net_profit_ttm": 100_000_000,
+            "operating_cash_flow_ttm": 100_000_000,
+            "pre_issue_net_assets": 4_000_000_000,
+            "revenue_growth": 0.18,
+            "net_profit_growth": 0.18,
+        }
+    )
+    case["valuation"].update(
+        {
+            "industry_pe_low": 40.0,
+            "industry_pe_mid": 50.0,
+            "industry_pe_high": 60.0,
+            "peer_median_pe": 50.0,
+        }
+    )
+    case["user_focus"] = ["verification"]
+    return case
+
+
+def low_risk_output() -> dict[str, Any]:
+    return {
+        "summary": "本案例未触发估值、盈利质量、锁定或募资用途风险，仅保留来源与假设复核。",
+        "stance": "insufficient_evidence",
+        "items": [
+            {
+                "risk_id": "REVIEW_ASSUMPTIONS",
+                "priority": 2,
+                "severity": "low",
+                "judgement": "参考区间依赖可比口径，需要核对样本和时点。",
+                "verification_note": "核对可比公司样本、时点和 PE 口径。",
+                "action": "补充可比公司清单并复算区间。",
+                "source_refs": ["S3"],
+                "evidence_refs": [
+                    "E:INDUSTRY_PE_RANGE",
+                    "E:PEER_MEDIAN_PE",
+                    "E:VALUATION_ASSUMPTIONS",
+                ],
+            },
+            {
+                "risk_id": "REVIEW_DISCLOSURE",
+                "priority": 1,
+                "severity": "low",
+                "judgement": "发行材料与来源版本仍需完整复核。",
+                "verification_note": "核对公告、招股书和来源版本。",
+                "action": "补充来源清单与版本日期。",
+                "source_refs": ["S1", "S2"],
+                "evidence_refs": ["E:SOURCE_REGISTER", "E:OFFER_PRICE"],
+            },
+        ],
+    }
+
+
 def valid_model_output() -> dict[str, Any]:
     return {
         "summary": (

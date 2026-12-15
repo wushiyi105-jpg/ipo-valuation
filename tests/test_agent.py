@@ -388,6 +388,13 @@ def test_http_agent_rejects_bad_plan(case, model_server, db):
     assert response.status_code == 422
 
 
+def test_http_agent_transport_failure_returns_502(case, model_server, db):
+    model_server.fail_status = 500  # type: ignore[attr-defined]
+    response = TestClient(app).post("/api/agent", json=case)
+    assert response.status_code == 502
+    assert "HTTP error" in response.json()["detail"]
+
+
 def test_settings_roundtrip_masks_key(db):
     client = TestClient(app)
     saved = client.post(

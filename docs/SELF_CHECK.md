@@ -17,6 +17,10 @@
    避免探测一次就把运行时配置清空。
 3. `tools.py` 初期按 `facts.offering` 读取发行条款，但硬事实里没有该键；改为读原始案件
    `case["offering"]`，避免工具直接抛 KeyError。
+4. 低风险案例只触发 2 个复核候选时，模型输出仍被固定 3–5 项门禁拒绝；改为
+   `min(3, 候选数)..min(5, 候选数)`，候选不足 3 项时要求覆盖全部候选。
+5. `/api/agent` 在模型端点 500/不可达时，`run_plan` 把 `ModelCallError` 包装成 `PlanError`，
+   Web 误返回 422；改为保留 `ModelCallError`，按约定返回 502。
 
 ## 未覆盖
 
